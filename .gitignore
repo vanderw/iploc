@@ -1,0 +1,12 @@
+iploc.toml
+
+#
+iplocd
+*.log
+
+#
+*.zip
+*.tar.gz
+
+#
+__*.*
