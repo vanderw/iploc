@@ -1,0 +1,32 @@
+[log]
+path = "./logs"
+file = "app.log"
+level = "debug"
+max_size = 50
+max_age = 10
+max_backup = 20
+localtime = true
+console = true
+compress = false
+
+[[providers]]
+name = "ipinfo"
+url = "https://api.ipinfo.io/lite"
+token = "8e552c8da2bd34"
+
+[[providers]]
+name = "ip-api"
+url = ""
+token = ""
+
+[http]
+host = ""
+port = 3003
+
+[storage]
+name = "ipgeo"
+host = "127.0.0.1"
+port = 3304
+
+[runtime]
+provider = "ipinfo"

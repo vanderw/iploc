@@ -3,6 +3,7 @@ iploc.toml
 #
 iplocd
 *.log
+ipgeo
 
 #
 *.zip

@@ -3,12 +3,12 @@ package storage
 import (
 	"fmt"
 	"iploc/iploc/provider"
+	"iploc/iploc/provider/ipinfo"
 	"strings"
 
 	"github.com/syndtr/goleveldb/leveldb"
 	"github.com/syndtr/goleveldb/leveldb/util"
 	"github.com/vanderw/goskel/log"
-	"github.com/vanderw/goskel/types/proto"
 	"github.com/vanderw/goskel/utils"
 	"go.uber.org/zap"
 )
@@ -17,22 +17,27 @@ const (
 	PREFIX_IP = "ip|"
 )
 
+var (
+	DefIpStore *IpStore
+)
+
 type IpStore struct {
-	m    *utils.SyncMap[string, string] // ip => country_code
-	db   *leveldb.DB
-	conf *proto.Api
+	m  *utils.SyncMap[string, string] // ip => country_code
+	db *leveldb.DB
 }
 
-func NewIpStore(dbFile string, conf *proto.Api) *IpStore {
+func NewIpStore(dbFile string) *IpStore {
 	s := &IpStore{
-		m:    utils.NewSyncMap[string, string](),
-		conf: conf,
+		m: utils.NewSyncMap[string, string](),
 	}
 	var err error
 	s.db, err = leveldb.OpenFile(dbFile, nil)
 	if err != nil {
 		panic(err)
 	}
+
+	DefIpStore = s
+
 	return s
 }
 
@@ -42,9 +47,12 @@ func (s *IpStore) Load() error {
 		key := string(iter.Key())
 		if strings.HasPrefix(key, PREFIX_IP) {
 			s.m.Store(strings.TrimPrefix(key, PREFIX_IP), string(iter.Value()))
+			log.Debug("ip loaded", zap.String("key", key), zap.ByteString("value", iter.Value()))
 		}
 	}
 	iter.Release()
+	log.Info("ipgeo loaded")
+
 	return iter.Error()
 }
 
@@ -62,20 +70,29 @@ func (s *IpStore) Get(ip string) (string, error) {
 	} else {
 		return "", fmt.Errorf("invalid ip:%s", ip)
 	}
+	log.Debug("", zap.String("head3", head3))
+
 	if v, ok := s.m.Load(head3); ok {
+		log.Debug("cache hit", zap.String("ip", ip), zap.String("country_code", v))
 		return v, nil
 	}
+
+	log.Debug("cache missed", zap.String("ip", ip))
 	// not found, request ip geo API to get it and then save it to leveldb
-	pvd := provider.Get(s.conf.Name)
+	pvd := provider.Get(ipinfo.NAME)
 	if pvd == nil {
-		return "", fmt.Errorf("invalid provider:%s", s.conf.Name)
+		return "", fmt.Errorf("invalid provider:%s", ipinfo.NAME)
 	}
 	geo, err := pvd.Get(ip)
 	if err != nil {
 		return "", err
 	}
 
+	log.Debug("api get ip geo succeed", zap.String("ip", ip), zap.String("country_code", geo))
+
 	go func() {
+		s.m.Store(head3, geo)
+
 		err = s.db.Put([]byte(fmt.Sprintf("%s%s", PREFIX_IP, head3)), []byte(geo), nil)
 		if err != nil {
 			log.Error("write to leveldb error", zap.Error(err))
