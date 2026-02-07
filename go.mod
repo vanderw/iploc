@@ -5,8 +5,10 @@ go 1.25.5
 replace github.com/vanderw/goskel => ../goskel
 
 require (
+	github.com/gin-contrib/cors v1.7.6
 	github.com/gin-gonic/gin v1.10.1
 	github.com/spf13/viper v1.21.0
+	github.com/syndtr/goleveldb v1.0.0
 	github.com/vanderw/goskel v0.0.1
 	go.uber.org/zap v1.27.0
 )
@@ -23,6 +25,7 @@ require (
 	github.com/go-playground/validator/v10 v10.26.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
 	github.com/goccy/go-json v0.10.5 // indirect
+	github.com/golang/snappy v0.0.0-20180518054509-2e65f85255db // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect

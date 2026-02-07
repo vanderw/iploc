@@ -3,11 +3,14 @@ package main
 import (
 	"fmt"
 	"iploc/config"
+	"iploc/iploc/provider"
+	"iploc/iploc/provider/ipinfo"
 	"iploc/ver"
 	"os"
 	"strings"
 	"syscall"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/vanderw/goskel/htp"
 	"github.com/vanderw/goskel/log"
@@ -31,6 +34,12 @@ func main() {
 		panic(err)
 	}
 	fmt.Printf("%+v", cnf)
+	// register
+	for _, p := range cnf.Providers {
+		if p.Name == ipinfo.NAME {
+			provider.Register(p.Name, ipinfo.NewIpInfo(p.Url, p.Token))
+		}
+	}
 
 	lg := log.GetLogger(cnf.Log.Path,
 		cnf.Log.File,
@@ -47,6 +56,9 @@ func main() {
 
 	// start http
 	s := htp.NewServer("iploc", fmt.Sprintf("%s:%d", cnf.Http.Host, cnf.Http.Port), func(r *gin.Engine) error {
+		r.Use(cors.Default())
+		r.GET("/", onRoot)
+		r.GET("/:ip", onIp)
 		return nil
 	})
 	s.Start()
