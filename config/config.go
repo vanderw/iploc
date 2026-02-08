@@ -9,11 +9,23 @@ var (
 	Config *AppConfig = nil
 )
 
+type Runtime struct {
+	Provider string `toml:"provider"` // active ip/geo provider
+}
+
+type Jaeger struct {
+	Host    string `toml:"host"`
+	Port    int    `toml:"port"`
+	Enabled bool   `toml:"enabled"`
+}
+
 type AppConfig struct {
-	Log       *proto.Log
-	Http      *proto.EndPoint
-	Providers []*proto.Api
-	Storage   *proto.Service
+	Log       *proto.Log      `toml:"log"`
+	Http      *proto.EndPoint `toml:"http"`
+	Providers []*proto.Api    `toml:"providers"`
+	Storage   *proto.Service  `toml:"storage"`
+	Jaeger    *Jaeger         `toml:"jaeger"`
+	Runtime   *Runtime        `toml:"runtime"`
 }
 
 func ReloadConfig(file string) (*AppConfig, error) {

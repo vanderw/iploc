@@ -25,3 +25,6 @@ There're 3 endpoints.
 - `http://localhost:3003/geo` to get `geo country code` of current remote ip
 - `http://localhost:3003/reload` to reload local config from `iploc.toml` after some modifications
 
+## Bonus
+
+In the directory `cmd/randtest`, it is a pure testing for some kinds of random algo.

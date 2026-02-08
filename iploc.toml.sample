@@ -28,5 +28,10 @@ name = "ipgeo"
 host = "127.0.0.1"
 port = 3304
 
+[jaeger]
+host = "127.0.0.1"
+port = 6831
+enabled = false
+
 [runtime]
 provider = "ipinfo"
