@@ -1,0 +1,24 @@
+#/lib/systemd/system/myservice.service
+#
+# systemctl daemon-reload
+# systemctl enable myservice.service
+# systemctl start myservice.service
+#
+[Unit]
+Description=iplocd
+ConditionPathExists=/path/to/web/folder
+After=network.target
+
+[Service]
+Type=simple
+# make sure to do run $ loginctl enable-linger myuser
+User=iploc
+Group=iploc
+Restart=always
+RestartSec=3
+WorkingDirectory=/path/to/web/folder
+ExecStart=/path/to/web/folder/executable
+Environment="Ta_ServerName=prod"
+
+[Install]
+WantedBy=multi-user.target
