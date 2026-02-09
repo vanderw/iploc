@@ -21,6 +21,7 @@ func onIp(c *gin.Context) {
 		log.Error("invalid ip", zap.String("ip", ip))
 		return
 	}
+	telp.Info("received request", ip)
 	geo, err := storage.DefIpStore.Get(ip)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)

@@ -2,9 +2,9 @@
 path = "./logs"
 file = "app.log"
 level = "debug"
-max_size = 50
-max_age = 10
-max_backup = 20
+msize = 50
+mage = 10
+mbackup = 20
 localtime = true
 console = true
 compress = false
@@ -28,10 +28,13 @@ name = "ipgeo"
 host = "127.0.0.1"
 port = 3304
 
-[jaeger]
-host = "127.0.0.1"
-port = 6831
-enabled = false
+[tracer]
+name = "iploc"
+version = "1.0.0"
+protocol = "grpc"
+host = "localhost"
+port = 4317
+enabled = true
 
 [runtime]
 provider = "ipinfo"

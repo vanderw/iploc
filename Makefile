@@ -1,5 +1,5 @@
 
-VER = 1.0.0 # 手动修改，指定当前版本号
+VER = 1.1.0 # 手动修改，指定当前版本号
 PLATFORM = $(shell uname -s)
 BRANCH = $(shell git branch --show-current)
 

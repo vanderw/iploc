@@ -7,7 +7,6 @@ import (
 	"iploc/iploc/provider"
 	"iploc/iploc/provider/ipinfo"
 	"iploc/iploc/storage"
-	"iploc/tracer"
 	"iploc/ver"
 	"os"
 	"strings"
@@ -18,10 +17,11 @@ import (
 	"github.com/vanderw/goskel/htp"
 	"github.com/vanderw/goskel/log"
 	"github.com/vanderw/goskel/reload"
-	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
-	"go.opentelemetry.io/otel"
+	"github.com/vanderw/goskel/tracer"
 	"go.uber.org/zap"
 )
+
+var telp tracer.TelemetryProvider
 
 func main() {
 	// -v
@@ -38,33 +38,34 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("%+v\n %+v\n", cnf, cnf.Jaeger)
+	fmt.Printf("%+v\n %+v\n", cnf.Log, cnf.Tracer)
 
 	// log
 	lg := log.GetLogger(cnf.Log.Path,
 		cnf.Log.File,
 		cnf.Log.Level,
-		int(cnf.Log.MaxSize),
-		int(cnf.Log.MaxAge),
-		int(cnf.Log.MaxBackup),
+		int(cnf.Log.Msize),
+		int(cnf.Log.Mage),
+		int(cnf.Log.Mbackup),
 		cnf.Log.Localtime,
 		cnf.Log.Compress)
 	if lg == nil {
 		panic("init logger failed")
 	}
-	defer log.Close()
 
-	// jaeger
-	tp, err := tracer.TracerProvider(fmt.Sprintf("%s:%d", cnf.Jaeger.Host, cnf.Jaeger.Port), cnf.Jaeger.Enabled)
-	if err != nil {
-		panic(err)
-	}
-	defer func() {
-		if err := tp.Shutdown(context.Background()); err != nil {
-			log.Error("shutdown tracer provider failed", zap.Error(err))
+	// tracer grafana
+	ctx := context.Background()
+	if cnf.Tracer.Enabled {
+		telp, err = tracer.NewTelemetry(ctx, cnf.Tracer.Name, cnf.Tracer.Version, fmt.Sprintf("%s:%d", cnf.Tracer.Host, cnf.Tracer.Port))
+		if err != nil {
+			log.Error("create telemetry failed", zap.Error(err))
+			telp = tracer.NewNoopTelemetry(cnf.Tracer.Name)
 		}
-	}()
-	_, span := otel.Tracer("main").Start(context.Background(), "boot")
+	} else {
+		telp = tracer.NewNoopTelemetry(cnf.Tracer.Name)
+	}
+
+	telp.Info("booting")
 
 	// register providers
 	for _, p := range cnf.Providers {
@@ -80,12 +81,19 @@ func main() {
 			panic(err)
 		}
 	}()
-	defer is.Close()
+
+	defer func() {
+		is.Close()
+		log.Close()
+		telp.Shutdown(ctx)
+	}()
 
 	// start http
 	s := htp.NewServer("iploc", fmt.Sprintf("%s:%d", cnf.Http.Host, cnf.Http.Port), func(r *gin.Engine) error {
 		r.Use(cors.Default())
-		r.Use(otelgin.Middleware("iploc"))
+		r.Use(telp.LogRequest())
+		r.Use(telp.MeterRequestDuration())
+		r.Use(telp.MeterRequestInFlight())
 
 		r.GET("/reload", onReload)
 		geo := r.Group("/geo")
@@ -96,8 +104,6 @@ func main() {
 		return nil
 	})
 	s.Start()
-
-	span.End()
 
 	// install signal watcher
 	chSig := reload.InstallSignal(syscall.SIGINT)
